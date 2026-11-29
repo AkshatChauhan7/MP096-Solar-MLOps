@@ -86,7 +86,7 @@ Finalization loads the selected `@champion`, exports `models/model.joblib`, and
 writes `predictions/holdout_predictions.csv` with exactly `record_id,prediction`
 in original holdout order. It updates the monitoring and tracking fields in the
 assignment form. No final output or promotion result is generated while v1 is
-missing. Stage 3 has not been changed to serve this exported champion yet.
+missing. The API serves the committed champion export through `app.main:app`.
 
 The actual Stage 4 results are recorded in `reports/stage4_final.yaml` and
 `reports/findings.yaml`. The comparison kept original v1; the selected alias is
@@ -115,3 +115,29 @@ $env:DVC_SITE_CACHE_DIR = Join-Path $PWD '.dvc/cache/site'
 $env:ITERATIVE_DO_NOT_TRACK = '1'
 python -m dvc status
 ```
+
+## Submission service and deployment
+
+Use Python 3.12 and `pip install -r requirements.txt` for the service and CI.
+Start the service with `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+`POST /predict` accepts exactly one record with all eight assignment features;
+missing fields, extra fields, batch wrappers, age above 30 and negative dust days
+are rejected with HTTP 422 before inference. The response retains its
+`predictions` list with one value. JSON prediction logs go to stdout.
+
+With the service running, verify every committed holdout prediction and the
+validation rules using `python -m scripts.smoke_api`. This needs only the tracked
+holdout features and predictions, not private training data or an MLflow server.
+CI performs the same check against the built `mp096-api:1.0` container.
+
+Build with `docker build -t mp096-api:1.0 .` and run with
+`docker run --rm -p 8000:8000 mp096-api:1.0`. Kubernetes manifests specify four
+`mp096-api` replicas and `mp096-svc`, with readiness and liveness health probes.
+Container execution needs a running Docker daemon; deployment needs a cluster
+with access to this image.
+
+Run Stage 1 with `python -m src.data_checks`; the old
+`python -m scripts.run_stage1_checks` command remains available. Unit detection
+compares area-wise quartiles against other training areas and clean later data
+using explicit conversion factors, ignoring sentinel/missing values. The audit
+reports the evidence and computes its conclusion without changing model inputs.

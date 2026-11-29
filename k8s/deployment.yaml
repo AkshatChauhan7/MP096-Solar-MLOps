@@ -1,19 +1,31 @@
 ﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: solar-mlops-api
+  name: mp096-api
 spec:
-  replicas: 2
+  replicas: 4
   selector:
     matchLabels:
-      app: solar-mlops-api
+      app: mp096-api
   template:
     metadata:
       labels:
-        app: solar-mlops-api
+        app: mp096-api
     spec:
       containers:
         - name: api
-          image: solar-mlops-api:stage3
+          image: mp096-api:1.0
           ports:
             - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
