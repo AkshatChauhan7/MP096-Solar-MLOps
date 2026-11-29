@@ -1,15 +1,14 @@
-﻿import json
+import json
 import logging
 import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Optional, Union
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class JsonFormatter(logging.Formatter):
@@ -58,25 +57,16 @@ model = load_model()
 
 
 class SolarRecord(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
-    temp: Optional[float] = Field(default=None, ge=-50, le=80)
-    temp_c: Optional[float] = Field(default=None, ge=-50, le=80)
-    panel_area_m2: float = Field(default=20.0, gt=0)
-    sunshine_hours: float = Field(default=6.0, ge=0, le=24)
-    dust_days: float = Field(default=2.0, ge=0)
-    panel_age_yr: float = Field(default=1.0, ge=0)
-    cloud_cover_pct: float = Field(default=20.0, ge=0, le=100)
-    roof_type: str = Field(default="flat", min_length=1)
-    area: str = Field(default="urban", min_length=1)
-
-    @model_validator(mode="after")
-    def sync_temperature(self):
-        if self.temp_c is None and self.temp is not None:
-            self.temp_c = self.temp
-        elif self.temp_c is None:
-            self.temp_c = 25.0
-        return self
+    panel_area_m2: float = Field(..., gt=0)
+    sunshine_hours: float = Field(..., ge=0, le=24)
+    temp_c: float = Field(..., ge=-50, le=80)
+    dust_days: float = Field(..., ge=0)
+    panel_age_yr: float = Field(..., ge=0, le=30)
+    cloud_cover_pct: float = Field(..., ge=0, le=100)
+    roof_type: str = Field(..., min_length=1)
+    area: str = Field(..., min_length=1)
 
     def to_model_dict(self) -> dict:
         return {
@@ -91,27 +81,22 @@ class SolarRecord(BaseModel):
         }
 
 
-class BatchPredictRequest(BaseModel):
-    records: list[SolarRecord] = Field(..., min_length=1)
-
-
-PredictPayload = Union[BatchPredictRequest, SolarRecord]
-
 app = FastAPI(title="Solar MLOps API")
 
 
 @app.get("/health")
 def health():
-    logger.info("Health check called", extra={"extra_fields": {"endpoint": "/health", "status": "ok"}})
+    logger.info(
+        "Health check called", extra={"extra_fields": {"endpoint": "/health", "status": "ok"}}
+    )
     return {"status": "ok"}
 
 
 @app.post("/predict")
-async def predict(payload: PredictPayload, request: Request):
+async def predict(payload: SolarRecord, request: Request):
     req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
     start = time.perf_counter()
 
-    records = payload.records if isinstance(payload, BatchPredictRequest) else [payload]
     feature_order = (
         list(getattr(model, "feature_names_in_", EXPECTED_FEATURES))
         if hasattr(model, "feature_names_in_")
@@ -119,7 +104,7 @@ async def predict(payload: PredictPayload, request: Request):
     )
 
     try:
-        df = pd.DataFrame([rec.to_model_dict() for rec in records])
+        df = pd.DataFrame([payload.to_model_dict()])
         for col in feature_order:
             if col not in df.columns:
                 raise ValueError(f"Missing required feature: {col}")
@@ -133,7 +118,7 @@ async def predict(payload: PredictPayload, request: Request):
             extra={
                 "extra_fields": {
                     "request_id": req_id,
-                    "rows": len(records),
+                    "rows": 1,
                     "latency_ms": elapsed_ms,
                     "error": str(exc),
                 }

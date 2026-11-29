@@ -17,13 +17,13 @@ checks:
         threshold: 0.95
         potential_leakage: false
       later:
-        correlation: 0.9992902388288075
+        correlation: 0.9992902388288076
         threshold: 0.95
         potential_leakage: true
     interpretation: High correlation is a warning requiring investigation; correlation
       alone does not prove target leakage.
   unit_inconsistency_screening:
-    method: Broad physical plausibility range screening
+    method: Physical range screening plus area-wise quartile scale comparisons
     bounds:
       panel_area_m2:
       - 0
@@ -47,9 +47,257 @@ checks:
       later:
         out_of_range_values: {}
         screening_passed: true
+    group_comparison_available: true
+    group_statistics:
+      train:
+        panel_area_m2:
+          Old City:
+            count: 519
+            min: 8.0
+            mean: 34.61175337186898
+            median: 34.6
+            max: 59.9
+          Industrial:
+            count: 236
+            min: 8.1
+            mean: 33.6885593220339
+            median: 33.45
+            max: 59.9
+          New Colony:
+            count: 245
+            min: 8.1
+            mean: 34.21306122448979
+            median: 36.0
+            max: 60.0
+        sunshine_hours:
+          Old City:
+            count: 519
+            min: 2.0
+            mean: 6.4616570327553
+            median: 6.4
+            max: 11.0
+          Industrial:
+            count: 236
+            min: 2.0
+            mean: 6.588559322033898
+            median: 6.6
+            max: 10.9
+          New Colony:
+            count: 245
+            min: 2.1
+            mean: 6.28857142857143
+            median: 6.3
+            max: 11.0
+        temp_c:
+          Old City:
+            count: 519
+            min: 12.0
+            mean: 28.75722543352601
+            median: 27.8
+            max: 45.9
+          Industrial:
+            count: 236
+            min: 12.0
+            mean: 27.552542372881355
+            median: 25.9
+            max: 45.8
+          New Colony:
+            count: 245
+            min: 12.1
+            mean: 28.337142857142858
+            median: 26.2
+            max: 45.9
+        cloud_cover_pct:
+          Old City:
+            count: 519
+            min: 0.0
+            mean: 45.348747591522155
+            median: 45.0
+            max: 90.0
+          Industrial:
+            count: 236
+            min: 1.0
+            mean: 46.16101694915254
+            median: 47.5
+            max: 89.0
+          New Colony:
+            count: 245
+            min: 0.0
+            mean: 42.75918367346939
+            median: 40.0
+            max: 90.0
+        panel_age_yr:
+          Old City:
+            count: 519
+            min: 0.0
+            mean: 7.341811175337187
+            median: 7.4
+            max: 15.0
+          Industrial:
+            count: 236
+            min: 0.0
+            mean: 7.63686440677966
+            median: 7.75
+            max: 14.8
+          New Colony:
+            count: 245
+            min: 0.1
+            mean: 8.066122448979591
+            median: 8.3
+            max: 15.0
+        dust_days:
+          Old City:
+            count: 498
+            min: 0.0
+            mean: 15.319277108433734
+            median: 16.0
+            max: 30.0
+          Industrial:
+            count: 227
+            min: 0.0
+            mean: 14.810572687224669
+            median: 15.0
+            max: 30.0
+          New Colony:
+            count: 232
+            min: 0.0
+            mean: 15.237068965517242
+            median: 15.0
+            max: 30.0
+      later:
+        panel_area_m2:
+          New Colony:
+            count: 73
+            min: 8.1
+            mean: 34.10821917808219
+            median: 37.4
+            max: 58.2
+          Industrial:
+            count: 80
+            min: 8.4
+            mean: 34.99375
+            median: 33.25
+            max: 58.8
+          Old City:
+            count: 147
+            min: 8.2
+            mean: 34.51904761904761
+            median: 34.1
+            max: 59.6
+        sunshine_hours:
+          New Colony:
+            count: 73
+            min: 2.1
+            mean: 5.973972602739726
+            median: 5.9
+            max: 10.7
+          Industrial:
+            count: 80
+            min: 2.2
+            mean: 6.816249999999999
+            median: 7.2
+            max: 10.9
+          Old City:
+            count: 147
+            min: 2.0
+            mean: 6.614965986394559
+            median: 6.7
+            max: 10.7
+        temp_c:
+          New Colony:
+            count: 73
+            min: 12.1
+            mean: 27.998630136986304
+            median: 27.9
+            max: 45.7
+          Industrial:
+            count: 80
+            min: 12.1
+            mean: 29.036249999999995
+            median: 28.7
+            max: 45.8
+          Old City:
+            count: 147
+            min: 12.2
+            mean: 27.79659863945578
+            median: 26.6
+            max: 45.7
+        cloud_cover_pct:
+          New Colony:
+            count: 73
+            min: 0.0
+            mean: 44.76712328767123
+            median: 44.0
+            max: 90.0
+          Industrial:
+            count: 80
+            min: 1.0
+            mean: 37.9
+            median: 35.0
+            max: 88.0
+          Old City:
+            count: 147
+            min: 2.0
+            mean: 47.12244897959184
+            median: 45.0
+            max: 89.0
+        panel_age_yr:
+          New Colony:
+            count: 73
+            min: 7.5
+            mean: 14.878082191780823
+            median: 14.7
+            max: 22.1
+          Industrial:
+            count: 80
+            min: 7.3
+            mean: 14.469999999999999
+            median: 14.7
+            max: 22.2
+          Old City:
+            count: 147
+            min: 7.4
+            mean: 14.944217687074831
+            median: 15.2
+            max: 22.1
+        dust_days:
+          New Colony:
+            count: 73
+            min: 1.0
+            mean: 14.054794520547945
+            median: 12.0
+            max: 29.0
+          Industrial:
+            count: 80
+            min: 1.0
+            mean: 15.2875
+            median: 15.0
+            max: 30.0
+          Old City:
+            count: 147
+            min: 0.0
+            mean: 16.108843537414966
+            median: 18.0
+            max: 30.0
+    inferred_conversions: []
     confirmed_unit_mixup: false
-    interpretation: Range violations are candidates for investigation, not automatic
-      proof of a unit mix-up. No unit conversion is applied.
+    candidate_factors:
+    - 10.0
+    - 12.0
+    - 60.0
+    - 100.0
+    - 1000.0
+    - 0.1
+    - 0.08333333333333333
+    - 0.016666666666666666
+    - 0.01
+    - 0.001
+    ratio_tolerance: 0.25
+    minimum_group_rows: 5
+    interpretation: Unit conversions require consistent scale evidence against both
+      other training areas and clean later data. Range violations alone are not proof.
+      Confirm inferred units with the source office; no unit conversion is applied
+      by this audit.
   sentinel_values:
     column: dust_days
     value: 9999
