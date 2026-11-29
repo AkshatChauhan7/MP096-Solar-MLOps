@@ -35,6 +35,15 @@ jobs:
 
       - name: Verify container predictions and request validation
         run: |
+          cleanup() {
+            status=$?
+            trap - EXIT
+            echo "Smoke test exit status: $status"
+            docker inspect --format 'Container state: {{json .State}}' mp096-api-smoke || true
+            docker logs --timestamps mp096-api-smoke || true
+            docker rm -f mp096-api-smoke || true
+            exit "$status"
+          }
+          trap cleanup EXIT
           docker run -d --name mp096-api-smoke -p 18000:8000 mp096-api:1.0
-          trap 'docker logs mp096-api-smoke; docker rm -f mp096-api-smoke' EXIT
           python -m scripts.smoke_api --url http://127.0.0.1:18000

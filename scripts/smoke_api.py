@@ -23,24 +23,72 @@ FEATURES = [
 ]
 
 
-def request_json(url: str, payload: dict | None = None):
+def request_json(
+    url: str,
+    payload: dict | None = None,
+    *,
+    timeout: float = 5,
+    attempts: int = 3,
+    retry_delay: float = 0.5,
+):
+    """Retry transport failures only; HTTP errors and bad JSON remain failures.
+
+    Prediction requests are stateless, so repeating a request after a dropped
+    connection cannot change the model or registry. Validation errors must
+    propagate immediately so the smoke test can verify their exact status.
+    """
+    if attempts < 1:
+        raise ValueError("attempts must be positive")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     request = Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=5) as response:
-        return json.load(response)
+    for attempt in range(attempts):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                return json.load(response)
+        except HTTPError:
+            raise
+        except (URLError, ConnectionError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(retry_delay)
+
+
+def wait_for_health(url: str, *, timeout: float = 60, interval: float = 1) -> None:
+    """Require a successful health response before the monotonic deadline.
+
+    Docker can publish a port before Uvicorn finishes importing dependencies
+    and loading the model. Connections may reset during this interval without
+    being wrapped in URLError. Never retry HTTP 4xx/500 or malformed responses.
+    """
+    if timeout <= 0 or interval <= 0:
+        raise ValueError("Readiness timeout and interval must be positive")
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(
+                f"API did not become healthy within {timeout}s: {last_error}"
+            ) from last_error
+        try:
+            health = request_json(url + "/health", timeout=min(2, remaining), attempts=1)
+            if health.get("status") == "ok":
+                return
+            last_error = RuntimeError(f"Unexpected health response: {health!r}")
+        except HTTPError as error:
+            if error.code not in (502, 503, 504):
+                raise
+            last_error = error
+        except (URLError, ConnectionError, TimeoutError) as error:
+            last_error = error
+        time.sleep(min(interval, max(0, deadline - time.monotonic())))
 
 
 def check_api(url: str) -> dict:
     url = url.rstrip("/")
-    for attempt in range(30):
-        try:
-            if request_json(url + "/health").get("status") == "ok":
-                break
-        except (URLError, TimeoutError):
-            pass
-        if attempt == 29:
-            raise RuntimeError("API did not become healthy")
-        time.sleep(1)
+    print(f"Waiting up to 60s for {url}/health", flush=True)
+    wait_for_health(url)
+    print("API is healthy; checking predictions and validation", flush=True)
 
     holdout = pd.read_csv(ROOT / "data/raw/holdout_features.csv")
     expected = pd.read_csv(ROOT / "predictions/holdout_predictions.csv")
